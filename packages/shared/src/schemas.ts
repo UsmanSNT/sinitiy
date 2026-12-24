@@ -10,27 +10,30 @@ export function isValidKoreanPhone(value: string): boolean {
   if (/^0\d{8,10}$/.test(digits)) return true;
   return /^1[5-8]\d{6}$/.test(digits);
 }
+// Faqat http(s): z.url() "javascript:" kabi manzillarni ham o'tkazib yuboradi.
+const optionalUrl = z.string().max(500).url().regex(/^https?:\/\//).optional().or(z.literal(""));
+
 const contactPhone = z.string().refine(isValidKoreanPhone, "전화번호를 올바르게 입력해주세요");
 
 // Ro'yxatdan o'tish - user_type tanlanadi, organization bo'lsa business_number majburiy.
 export const signupIndividualSchema = z.object({
   userType: z.literal("individual"),
   email: z.string().email(),
-  password: z.string().min(8),
-  name: z.string().min(1),
-  phone: z.string().min(9).optional(),
+  password: z.string().min(8).max(200),
+  name: z.string().min(1).max(50),
+  phone: z.string().min(9).max(30).optional(),
 });
 
 export const signupOrganizationSchema = z.object({
   userType: z.literal("organization"),
   email: z.string().email(),
-  password: z.string().min(8),
-  name: z.string().min(1),
-  phone: z.string().min(9).optional(),
-  businessNumber: z.string().min(10, "사업자번호는 10자리입니다"),
-  orgName: z.string().min(1),
-  address: z.string().optional(),
-  homepage: z.string().url().optional().or(z.literal("")),
+  password: z.string().min(8).max(200),
+  name: z.string().min(1).max(50),
+  phone: z.string().min(9).max(30).optional(),
+  businessNumber: z.string().min(10, "사업자번호는 10자리입니다").max(20),
+  orgName: z.string().min(1).max(100),
+  address: z.string().max(200).optional(),
+  homepage: optionalUrl,
 });
 
 export const signupSchema = z.discriminatedUnion("userType", [
@@ -51,14 +54,18 @@ export type LoginInput = z.infer<typeof loginSchema>;
 // staging va production'da host har xil bo'lgani uchun to'liq URL saqlab bo'lmaydi.
 export const uploadedImagePath = z.string().regex(/^\/api\/uploads\/[\w-]+\.(jpg|png|webp)$/);
 const httpImageUrl = z.string().url().regex(/^https?:\/\//);
+const imageArray = z.array(z.union([httpImageUrl, uploadedImagePath])).max(3);
 
 export const createPostSchema = z.object({
   categoryId: z.string().min(1),
   title: z.string().min(1).max(200),
   content: z.string().min(1),
-  images: z.array(z.union([httpImageUrl, uploadedImagePath])).max(3).default([]),
+  images: imageArray.default([]),
   region: z.string().max(50).optional().or(z.literal("")),
 });
+
+// Tahrirlashda default qo'llanmasligi shart: aks holda images yuborilmasa eski rasmlar o'chib ketadi.
+export const updatePostSchema = createPostSchema.extend({ images: imageArray }).partial();
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 
@@ -84,12 +91,11 @@ export const reportSchema = z.object({
 
 export type ReportInput = z.infer<typeof reportSchema>;
 
-const imageList = z.array(z.union([httpImageUrl, uploadedImagePath])).max(3).default([]);
+const imageList = imageArray.default([]);
 // Bo'sh qator ham ruxsat (formada maydon bo'sh qoldirilganda); http(s) manzil bo'lishi shart.
 // Sana: "YYYY-MM-DD" (KST). Bo'sh qator - cheklovsiz.
 export const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "날짜 형식이 올바르지 않습니다").optional().or(z.literal(""));
 
-const optionalUrl = z.string().url().regex(/^https?:\/\//).optional().or(z.literal(""));
 
 export const createListingSchema = z.object({
   listingType: z.enum(["job", "health", "education", "life"]),
@@ -110,6 +116,8 @@ export const createListingSchema = z.object({
   longitude: z.number().optional(),
 });
 
+export const updateListingSchema = createListingSchema.extend({ images: imageArray }).partial();
+
 export type CreateListingInput = z.infer<typeof createListingSchema>;
 
 export const createAdRequestSchema = z.object({
@@ -117,7 +125,7 @@ export const createAdRequestSchema = z.object({
   content: z.string().min(1),
   images: imageList,
   phone: contactPhone,
-  homepage: z.string().url().optional().or(z.literal("")),
+  homepage: optionalUrl,
   displayStart: dateOnly,
   displayEnd: dateOnly,
 });

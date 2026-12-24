@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../prisma";
 import { requireAuth } from "../auth/middleware";
 import { sendPush } from "../push";
+import { canViewPost } from "./posts";
 
 export const likesRouter = Router();
 
@@ -26,10 +27,12 @@ likesRouter.post("/:postId", requireAuth, async (req, res) => {
     return res.json({ liked: false, likeCount: count });
   }
 
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { authorId: true, status: true } });
+  if (!post || !canViewPost(post, req.auth)) return res.status(404).json({ message: "찾을 수 없습니다" });
+
   await prisma.like.create({ data: { postId, userId } });
 
   // Post egasiga xabar. Like'ni olib-qo'yib bosib spam qilmaslik uchun bir odamdan bitta xabar.
-  const post = await prisma.post.findUnique({ where: { id: postId }, select: { authorId: true } });
   if (post && post.authorId !== userId) {
     const liker = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
     const message = `${liker?.name ?? "누군가"}님이 회원님의 게시글을 좋아합니다`;

@@ -76,12 +76,7 @@ npx expo start           # then scan QR / press "a" for Android
 # (see apps/mobile/src/lib/api.ts — platform-aware base URL)
 ```
 
-Test account (exists in both local and production DB):
-
-```
-email: test@test.com
-password: 123456
-```
+Test accounts: sign up in the app locally. Never write a password here - this repo is public.
 
 ## Project structure
 

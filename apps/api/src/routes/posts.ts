@@ -1,7 +1,9 @@
 import { Router } from "express";
-import { createPostSchema } from "@sinity/shared";
+import { createPostSchema, updatePostSchema } from "@sinity/shared";
 import { prisma } from "../prisma";
-import { requireAuth } from "../auth/middleware";
+import { optionalAuth, requireAuth } from "../auth/middleware";
+import { parsePage } from "../lib/page";
+import type { JwtPayload } from "../auth/jwt";
 import { sendPush } from "../push";
 
 export const postsRouter = Router();
@@ -31,10 +33,15 @@ export function serializePost(post: any) {
   };
 }
 
+/** Yashirilgan postni faqat egasi va admin ko'radi, o'chirilganini hech kim. */
+export function canViewPost(post: { status: string; authorId: string } | null, auth?: JwtPayload): boolean {
+  if (!post || post.status === "deleted") return false;
+  return post.status === "visible" || auth?.userType === "admin" || post.authorId === auth?.userId;
+}
+
 postsRouter.get("/", async (req, res) => {
   const { categoryId, page = "1", pageSize = "20" } = req.query as Record<string, string>;
-  const take = Math.min(Number(pageSize) || 20, 50);
-  const skip = (Math.max(Number(page) || 1, 1) - 1) * take;
+  const { take, skip } = parsePage(page, pageSize);
 
   const where = {
     status: "visible" as const,
@@ -60,12 +67,12 @@ postsRouter.get("/", async (req, res) => {
   });
 });
 
-postsRouter.get("/:id", async (req, res) => {
+postsRouter.get("/:id", optionalAuth, async (req, res) => {
   const post = await prisma.post.findUnique({
     where: { id: req.params.id },
     include: postInclude,
   });
-  if (!post || post.status === "deleted") return res.status(404).json({ message: "찾을 수 없습니다" });
+  if (!post || !canViewPost(post, req.auth)) return res.status(404).json({ message: "찾을 수 없습니다" });
   return res.json(serializePost(post));
 });
 
@@ -95,12 +102,12 @@ postsRouter.post("/", requireAuth, async (req, res) => {
 
 postsRouter.put("/:id", requireAuth, async (req, res) => {
   const post = await prisma.post.findUnique({ where: { id: req.params.id } });
-  if (!post) return res.status(404).json({ message: "찾을 수 없습니다" });
+  if (!post || post.status === "deleted") return res.status(404).json({ message: "찾을 수 없습니다" });
   if (post.authorId !== req.auth!.userId && req.auth!.userType !== "admin") {
     return res.status(403).json({ message: "권한이 없습니다" });
   }
 
-  const parsed = createPostSchema.partial().safeParse(req.body);
+  const parsed = updatePostSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "잘못된 요청입니다" });
 
   const { region, ...rest } = parsed.data;
