@@ -1,12 +1,15 @@
 import { Router } from "express";
 import { createCommentSchema } from "@sinity/shared";
 import { prisma } from "../prisma";
-import { requireAuth } from "../auth/middleware";
+import { optionalAuth, requireAuth } from "../auth/middleware";
+import { canViewPost } from "./posts";
 import { sendPush } from "../push";
 
 export const commentsRouter = Router();
 
-commentsRouter.get("/post/:postId", async (req, res) => {
+commentsRouter.get("/post/:postId", optionalAuth, async (req, res) => {
+  const post = await prisma.post.findUnique({ where: { id: req.params.postId }, select: { status: true, authorId: true } });
+  if (!canViewPost(post, req.auth)) return res.status(404).json({ message: "게시글을 찾을 수 없습니다" });
   const comments = await prisma.comment.findMany({
     where: { postId: req.params.postId },
     include: { author: true },
@@ -29,7 +32,7 @@ commentsRouter.post("/", requireAuth, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ message: "잘못된 요청입니다" });
 
   const post = await prisma.post.findUnique({ where: { id: parsed.data.postId } });
-  if (!post) return res.status(404).json({ message: "게시글을 찾을 수 없습니다" });
+  if (!post || !canViewPost(post, req.auth)) return res.status(404).json({ message: "게시글을 찾을 수 없습니다" });
 
   const comment = await prisma.comment.create({
     data: {

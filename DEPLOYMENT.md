@@ -47,6 +47,10 @@ this doc explains the *why*, don't let it drift from the actual file.
   `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `PORT=4000`, `CORS_ORIGIN=*`. If you
   need to change these, edit that file directly on the server (or recreate it — see "Recreating
   server secrets" below); the deploy workflow never touches it.
+- The API listens on `127.0.0.1` only (nginx proxies to it; override with `HOST`). Missing, short or
+  example JWT secrets are replaced by a random one at start-up, which logs everyone out on each
+  restart - the PM2 log says so. Login limits need nginx to send
+  `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
 - PostgreSQL: role `sinity`, database `sinity`, owner = role `sinity`. Local dev uses a
   *different* Postgres instance/credentials (your own machine) — they are not the same database.
 - `/var/www/sinity-web` — fully replaced (`rm -rf` then copy) on every deploy. Never edit files

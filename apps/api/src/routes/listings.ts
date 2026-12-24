@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { createListingSchema } from "@sinity/shared";
+import { createListingSchema, updateListingSchema } from "@sinity/shared";
 import { prisma } from "../prisma";
 import { requireAuth, requireRole } from "../auth/middleware";
+import { parsePage } from "../lib/page";
 import { parseWindow, toKstDate, windowWhere } from "../lib/window";
 
 export const listingsRouter = Router();
@@ -35,8 +36,7 @@ export function serializeListing(listing: any) {
 
 listingsRouter.get("/", async (req, res) => {
   const { listingType, category, region, q, page = "1", pageSize = "20" } = req.query as Record<string, string>;
-  const take = Math.min(Number(pageSize) || 20, 50);
-  const skip = (Math.max(Number(page) || 1, 1) - 1) * take;
+  const { take, skip } = parsePage(page, pageSize);
 
   const where = {
     status: "active" as const,
@@ -109,7 +109,7 @@ listingsRouter.put("/:id", requireAuth, requireRole("organization", "admin"), as
     return res.status(403).json({ message: "권한이 없습니다" });
   }
 
-  const parsed = createListingSchema.partial().safeParse(req.body);
+  const parsed = updateListingSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "잘못된 요청입니다" });
 
   // Tashkilot tasdiqlangan/rad etilgan e'lonni tahrirlasa, qayta tekshiruv uchun "pending"ga qaytadi

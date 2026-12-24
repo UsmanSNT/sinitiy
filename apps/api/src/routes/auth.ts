@@ -3,10 +3,18 @@ import bcrypt from "bcryptjs";
 import { signupSchema, loginSchema } from "@sinity/shared";
 import { prisma } from "../prisma";
 import { signAccessToken, signRefreshToken } from "../auth/jwt";
+import { clientIp, hit, isBlocked, limitByIp, reset, tooMany } from "../lib/rateLimit";
+
+const LOGIN_WINDOW_MS = 15 * 60_000;
+const MAX_FAILURES = 10;
+// Bitta IP ortida ko'p odam bo'lishi mumkin (복지관, mobil tarmoq), shuning uchun umumiy limit yuqoriroq.
+const MAX_FAILURES_PER_IP = 100;
+// Email yo'q bo'lsa ham bir xil vaqt sarflanadi - javob tezligidan email bor-yo'qligi bilinmaydi.
+const DUMMY_HASH = bcrypt.hashSync("no-such-account", 10);
 
 export const authRouter = Router();
 
-authRouter.post("/signup", async (req, res) => {
+authRouter.post("/signup", limitByIp("signup", 30, 60 * 60_000), async (req, res) => {
   const parsed = signupSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ message: "잘못된 요청입니다", errors: parsed.error.flatten() });
@@ -79,18 +87,23 @@ authRouter.post("/login", async (req, res) => {
   }
   const { email, password } = parsed.data;
 
+  const ip = clientIp(req);
+  const accountKey = `login|${ip ?? "-"}|${email.toLowerCase()}`;
+  const ipKey = ip ? `login|${ip}` : null;
+  if (isBlocked(accountKey, MAX_FAILURES) || (ipKey && isBlocked(ipKey, MAX_FAILURES_PER_IP))) return tooMany(res);
+
   const user = await prisma.user.findUnique({
     where: { email },
     include: { organizationProfile: true },
   });
-  if (!user) {
+  const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !valid) {
+    hit(accountKey, MAX_FAILURES, LOGIN_WINDOW_MS);
+    if (ipKey) hit(ipKey, MAX_FAILURES_PER_IP, LOGIN_WINDOW_MS);
     return res.status(401).json({ message: "이메일 또는 비밀번호가 올바르지 않습니다" });
   }
 
-  const valid = await bcrypt.compare(password, user.passwordHash);
-  if (!valid) {
-    return res.status(401).json({ message: "이메일 또는 비밀번호가 올바르지 않습니다" });
-  }
+  reset(accountKey);
 
   if (user.status === "suspended") {
     return res.status(403).json({ message: "계정이 정지되었습니다" });
