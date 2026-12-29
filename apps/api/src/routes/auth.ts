@@ -72,12 +72,37 @@ authRouter.post("/signup", async (req, res) => {
   });
 });
 
+// Parolni taxmin qilishga qarshi: bitta email uchun 15 daqiqada 10 ta urinish, muvaffaqiyatli kirish hisobni tozalaydi.
+// shortcut: xotirada va faqat email bo'yicha (nginx IP'ni uzatishi tasdiqlanmagan), API bir nechta jarayonda ishlasa umumiy omborga o'tkazish kerak.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 10;
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function takeLoginAttempt(email: string) {
+  const now = Date.now();
+  if (loginAttempts.size > 10000) {
+    for (const [key, value] of loginAttempts) if (value.resetAt <= now) loginAttempts.delete(key);
+  }
+  let entry = loginAttempts.get(email);
+  if (!entry || entry.resetAt <= now) {
+    entry = { count: 0, resetAt: now + LOGIN_WINDOW_MS };
+    loginAttempts.set(email, entry);
+  }
+  entry.count += 1;
+  return entry.count <= LOGIN_MAX_ATTEMPTS;
+}
+
 authRouter.post("/login", async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ message: "잘못된 요청입니다" });
   }
   const { email, password } = parsed.data;
+
+  // Parol tekshirilishidan OLDIN sanaladi - parallel so'rovlar limitni chetlab o'tmasligi uchun.
+  if (!takeLoginAttempt(email)) {
+    return res.status(429).json({ message: "로그인 시도가 너무 많습니다. 15분 후 다시 시도해주세요" });
+  }
 
   const user = await prisma.user.findUnique({
     where: { email },
@@ -91,6 +116,8 @@ authRouter.post("/login", async (req, res) => {
   if (!valid) {
     return res.status(401).json({ message: "이메일 또는 비밀번호가 올바르지 않습니다" });
   }
+
+  loginAttempts.delete(email);
 
   if (user.status === "suspended") {
     return res.status(403).json({ message: "계정이 정지되었습니다" });

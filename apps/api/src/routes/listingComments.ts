@@ -2,6 +2,7 @@ import { Router } from "express";
 import { createListingCommentSchema } from "@sinity/shared";
 import { prisma } from "../prisma";
 import { requireAuth } from "../auth/middleware";
+import { windowWhere } from "../lib/window";
 
 export const listingCommentsRouter = Router();
 
@@ -16,7 +17,13 @@ function serialize(comment: { id: string; listingId: string; authorId: string; c
   };
 }
 
+// listings.ts GET /:id bilan bir xil qoida: izohlar faqat hozir ko'rinib turgan e'londa.
+function findLiveListing(id: string) {
+  return prisma.listing.findFirst({ where: { id, status: "active", ...windowWhere("publishStart", "publishEnd") } });
+}
+
 listingCommentsRouter.get("/listing/:listingId", async (req, res) => {
+  if (!(await findLiveListing(req.params.listingId))) return res.status(404).json({ message: "찾을 수 없습니다" });
   const comments = await prisma.listingComment.findMany({
     where: { listingId: req.params.listingId },
     include: { author: true },
@@ -25,15 +32,12 @@ listingCommentsRouter.get("/listing/:listingId", async (req, res) => {
   return res.json(comments.map(serialize));
 });
 
-// Faqat ro'yxatdan o'tganlar yozadi, va faqat hozir ko'rinib turgan e'longa (listings.ts GET /:id bilan bir xil qoida).
+// Faqat ro'yxatdan o'tganlar yozadi.
 listingCommentsRouter.post("/", requireAuth, async (req, res) => {
   const parsed = createListingCommentSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "잘못된 요청입니다" });
 
-  const listing = await prisma.listing.findUnique({ where: { id: parsed.data.listingId } });
-  const now = new Date();
-  const live = listing && listing.status === "active" && (!listing.publishStart || listing.publishStart <= now) && (!listing.publishEnd || listing.publishEnd >= now);
-  if (!live) return res.status(404).json({ message: "찾을 수 없습니다" });
+  if (!(await findLiveListing(parsed.data.listingId))) return res.status(404).json({ message: "찾을 수 없습니다" });
 
   const comment = await prisma.listingComment.create({
     data: { listingId: parsed.data.listingId, authorId: req.auth!.userId, content: parsed.data.content },

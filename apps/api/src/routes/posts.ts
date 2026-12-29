@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { createPostSchema } from "@sinity/shared";
 import { prisma } from "../prisma";
-import { requireAuth } from "../auth/middleware";
+import { optionalAuth, requireAuth } from "../auth/middleware";
+import type { JwtPayload } from "../auth/jwt";
 import { sendPush } from "../push";
 
 export const postsRouter = Router();
@@ -29,6 +30,12 @@ export function serializePost(post: any) {
     status: post.status,
     createdAt: post.createdAt,
   };
+}
+
+// Yashirilgan postni faqat muallif va admin ko'radi, o'chirilganini hech kim. Izoh va like'lar ham shu qoidaga bo'ysunadi.
+export function canSeePost(post: { status: string; authorId: string } | null, auth?: JwtPayload) {
+  if (!post || post.status === "deleted") return false;
+  return post.status === "visible" || auth?.userType === "admin" || auth?.userId === post.authorId;
 }
 
 postsRouter.get("/", async (req, res) => {
@@ -60,12 +67,12 @@ postsRouter.get("/", async (req, res) => {
   });
 });
 
-postsRouter.get("/:id", async (req, res) => {
+postsRouter.get("/:id", optionalAuth, async (req, res) => {
   const post = await prisma.post.findUnique({
     where: { id: req.params.id },
     include: postInclude,
   });
-  if (!post || post.status === "deleted") return res.status(404).json({ message: "찾을 수 없습니다" });
+  if (!canSeePost(post, req.auth)) return res.status(404).json({ message: "찾을 수 없습니다" });
   return res.json(serializePost(post));
 });
 

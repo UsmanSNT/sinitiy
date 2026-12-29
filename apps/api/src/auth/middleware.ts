@@ -29,6 +29,19 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   next();
 }
 
+// Ochiq route'lar uchun: token yaroqli bo'lsa kimligini biladi, aks holda mehmon sifatida o'tkazadi.
+export function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
+  if (header?.startsWith("Bearer ")) {
+    try {
+      req.auth = verifyAccessToken(header.slice("Bearer ".length));
+    } catch {
+      // mehmon
+    }
+  }
+  next();
+}
+
 export function requireRole(...roles: Array<"individual" | "organization" | "admin">) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.auth || !roles.includes(req.auth.userType)) {
