@@ -7,6 +7,7 @@ import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import type { RootStackParamList } from "../navigation/types";
 import { supportDocs } from "../lib/supportDocs";
+import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "SupportDoc">;
@@ -14,6 +15,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "SupportDoc">;
 export function SupportDocScreen({ navigation, route }: Props) {
   const { kind } = route.params;
   const doc = supportDocs[kind];
+  const { user } = useAuth();
   const [open, setOpen] = useState<number | null>(null);
 
   return (
@@ -42,6 +44,15 @@ export function SupportDocScreen({ navigation, route }: Props) {
             </View>
           )
         )}
+        {kind === "account-deletion" && (
+          <Pressable
+            accessibilityRole="button"
+            style={styles.button}
+            onPress={() => (user ? navigation.navigate("Main", { screen: "MyPage" }) : navigation.navigate("Login"))}
+          >
+            <Text style={styles.buttonText}>{user ? "마이페이지에서 탈퇴하기" : "로그인하고 탈퇴하기"}</Text>
+          </Pressable>
+        )}
       </ScrollView>
       <BottomNav active="MyPage" />
     </SafeAreaView>
@@ -56,6 +67,8 @@ const styles = StyleSheet.create({
   section: { marginTop: 18 },
   heading: { fontSize: 16, fontWeight: "800", color: colors.navy, marginBottom: 6 },
   body: { marginTop: 8, fontSize: 15, lineHeight: 23, color: "#4a5567" },
+  button: { marginTop: 28, borderRadius: 999, paddingVertical: 15, alignItems: "center", backgroundColor: colors.brand },
+  buttonText: { fontSize: 17, fontWeight: "800", color: colors.white },
   faqItem: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#edf0f4" },
   faqRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   faqQ: { flex: 1, fontSize: 16, fontWeight: "800", color: colors.navy },
