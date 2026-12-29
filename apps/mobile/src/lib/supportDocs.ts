@@ -1,6 +1,6 @@
 // 고객센터 hujjatlari. Maxfiylik siyosati va foydalanish shartlari - shablon matn:
 // ishga tushirishdan oldin yuridik tekshiruvdan o'tkazilib, haqiqiy operator ma'lumotlari bilan almashtirilishi kerak.
-export type SupportDocKind = "faq" | "guide" | "privacy" | "terms";
+export type SupportDocKind = "faq" | "guide" | "privacy" | "terms" | "account-deletion";
 
 export type DocSection = { heading?: string; body: string };
 
@@ -48,6 +48,15 @@ export const supportDocs: Record<SupportDocKind, { title: string; sections: DocS
       { heading: "제4조 (기관 공고·광고)", body: "기관 회원이 등록한 공고와 광고는 관리자의 승인 후 게시되며, 내용이 사실과 다르거나 부적절한 경우 반려 또는 게시 중단될 수 있습니다." },
       { heading: "제5조 (이용 제한)", body: "운영을 방해하거나 약관을 위반한 회원은 이용이 정지될 수 있습니다." },
       { heading: "제6조 (약관의 변경)", body: "약관이 변경되는 경우 서비스 내 공지를 통해 안내합니다." },
+    ],
+  },
+  "account-deletion": {
+    title: "회원탈퇴 안내",
+    sections: [
+      { body: "시니티 앱과 웹에서 직접 회원탈퇴를 할 수 있습니다." },
+      { heading: "1. 탈퇴 방법", body: "로그인 → 마이페이지 → 화면 맨 아래 '회원탈퇴' → '탈퇴하기'를 누르면 즉시 처리됩니다." },
+      { heading: "2. 삭제되는 정보", body: "계정 정보(이메일, 비밀번호, 이름, 연락처), 기관 정보, 작성한 글·사진·댓글·좋아요, 등록한 공고와 광고, 1:1 문의, 신고 내역, 알림과 기기 알림 토큰이 삭제됩니다." },
+      { heading: "3. 유의사항", body: "삭제된 정보는 복구할 수 없습니다. 관계 법령에서 보관을 요구하는 정보는 해당 기간 동안 보관합니다." },
     ],
   },
 };

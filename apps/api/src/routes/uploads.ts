@@ -4,6 +4,7 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { requireAuth } from "../auth/middleware";
+import { prisma } from "../prisma";
 
 export const uploadsRouter = Router();
 
@@ -38,3 +39,20 @@ uploadsRouter.post("/", requireAuth, express.json({ limit: "8mb" }), async (req,
   await fs.promises.writeFile(path.join(UPLOAD_DIR, filename), buffer);
   return res.status(201).json({ path: `/api/uploads/${filename}` });
 });
+
+// Hech qayerda ishlatilmayotgan yuklangan rasmlarni diskdan o'chiradi. Yo'lni foydalanuvchi yuboradi,
+// shuning uchun boshqa birovning yozuvi ham shu rasmga ishora qilsa, fayl qoladi.
+export async function deleteUnusedUploads(images: string[]) {
+  for (const image of new Set(images)) {
+    if (!image.startsWith("/api/uploads/")) continue;
+    const where = { images: { has: image } };
+    const used = await Promise.all([
+      prisma.post.count({ where }),
+      prisma.listing.count({ where }),
+      prisma.adRequest.count({ where }),
+      prisma.partnerCompany.count({ where }),
+    ]);
+    if (used.some(Boolean)) continue;
+    await fs.promises.rm(path.join(UPLOAD_DIR, path.basename(image)), { force: true });
+  }
+}

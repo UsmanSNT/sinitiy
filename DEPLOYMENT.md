@@ -28,6 +28,9 @@ Server (49.247.205.179) — a shared VPS that also runs unrelated projects
 
 Live URL: **https://xn--9i1bx81a37l.com** (시니티.com). Eski manzil http://49.247.205.179:8090 faqat yangi build tarqatilgunga qadar ishlaydi, keyin yopiladi.
 
+Public document URLs (Google Play links): `/privacy`, `/terms`, `/account-deletion`. They are client-side
+routes (`linking` in `apps/mobile/App.tsx`), so nginx must keep serving `index.html` for unknown paths.
+
 ## Exact workflow file
 
 See `.github/workflows/deploy.yml` — the remote script it runs is the single source of truth;

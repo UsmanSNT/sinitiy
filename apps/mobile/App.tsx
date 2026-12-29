@@ -4,11 +4,11 @@
  */
 
 import { useEffect } from "react";
-import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
+import { NavigationContainer, createNavigationContainerRef, getPathFromState, type LinkingOptions } from "@react-navigation/native";
 import type { NotificationResponse } from "expo-notifications";
 import { useLastNotificationResponse } from "./src/lib/notifications";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { StatusBar } from "react-native";
+import { Platform, StatusBar } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "./src/context/AuthContext";
 import { SplashScreen } from "./src/screens/SplashScreen";
@@ -50,9 +50,24 @@ import { AdminPartnersScreen } from "./src/screens/AdminPartnersScreen";
 import { PartnerFormScreen } from "./src/screens/PartnerFormScreen";
 import { AdminNoticesScreen } from "./src/screens/AdminNoticesScreen";
 import type { RootStackParamList } from "./src/navigation/types";
+import { supportDocs } from "./src/lib/supportDocs";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
+// Web: hujjat sahifalari o'z URL'iga ega (/privacy, /terms, /account-deletion ...) - Google Play havolalari uchun.
+const linking: LinkingOptions<RootStackParamList> = {
+  enabled: Platform.OS === "web",
+  prefixes: [],
+  config: {
+    // To'g'ridan-to'g'ri havola bilan kirilganda ham "뒤로" Home'ga qaytishi uchun.
+    initialRouteName: "Main",
+    screens: { SupportDoc: `:kind(${Object.keys(supportDocs).join("|")})` },
+  },
+  // Qolgan ekranlar "/" da qoladi: ularning parametrlari (obyekt, telefon) URL'ga chiqmasligi kerak.
+  getPathFromState: (state, config) =>
+    state.routes[state.index ?? state.routes.length - 1].name === "SupportDoc" ? getPathFromState(state, config) : "/",
+};
 
 // Push bosilganda tegishli postga o'tadi (ilova yopiq yoki ochiq bo'lishidan qat'i nazar).
 // Sovuq ishga tushishda navigatsiya hali tayyor bo'lmasligi mumkin - shuning uchun onReady'da ham urinamiz,
@@ -78,7 +93,7 @@ function App() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar barStyle="light-content" />
-        <NavigationContainer ref={navigationRef} onReady={() => openFromNotification(lastNotification)}>
+        <NavigationContainer ref={navigationRef} linking={linking} onReady={() => openFromNotification(lastNotification)}>
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Splash" component={SplashScreen} />
             <Stack.Screen name="Login" component={LoginScreen} />
@@ -112,7 +127,7 @@ function App() {
             <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
             <Stack.Screen name="CustomerCenter" component={CustomerCenterScreen} />
             <Stack.Screen name="MyActivity" component={MyActivityScreen} />
-            <Stack.Screen name="SupportDoc" component={SupportDocScreen} />
+            <Stack.Screen name="SupportDoc" component={SupportDocScreen} options={({ route }) => ({ title: supportDocs[route.params.kind].title })} />
             <Stack.Screen name="Inquiry" component={InquiryScreen} />
             <Stack.Screen name="AdminInquiries" component={AdminInquiriesScreen} />
             <Stack.Screen name="AdminPartners" component={AdminPartnersScreen} />

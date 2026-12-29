@@ -3,6 +3,7 @@ import { prisma } from "../prisma";
 import { requireAuth } from "../auth/middleware";
 import { postInclude, serializePost } from "./posts";
 import { PUSH_CATEGORIES } from "../push";
+import { deleteUnusedUploads } from "./uploads";
 
 export const meRouter = Router();
 
@@ -33,6 +34,12 @@ meRouter.delete("/", requireAuth, async (req, res) => {
   if (!user) return res.status(404).json({ message: "사용자를 찾을 수 없습니다" });
   if (user.userType === "admin") return res.status(403).json({ message: "관리자 계정은 탈퇴할 수 없습니다" });
 
+  const owned = await Promise.all([
+    prisma.post.findMany({ where: { authorId: userId }, select: { images: true } }),
+    prisma.listing.findMany({ where: { orgId: userId }, select: { images: true } }),
+    prisma.adRequest.findMany({ where: { orgId: userId }, select: { images: true } }),
+  ]);
+
   // onDelete: Cascade bo'lmagan bog'lanishlarni qo'lda tozalaymiz; qolganini User o'chirilganda DB o'zi tozalaydi.
   await prisma.$transaction([
     prisma.report.deleteMany({ where: { reporterId: userId } }),
@@ -44,6 +51,8 @@ meRouter.delete("/", requireAuth, async (req, res) => {
     prisma.adRequest.deleteMany({ where: { orgId: userId } }),
     prisma.user.delete({ where: { id: userId } }),
   ]);
+  // Hisob allaqachon o'chgan: rasm o'chmay qolsa ham so'rov xato qaytarmaydi, log'da qoladi.
+  await deleteUnusedUploads(owned.flat().flatMap((row) => row.images)).catch((err) => console.error("upload cleanup failed", err));
   return res.status(204).send();
 });
 
