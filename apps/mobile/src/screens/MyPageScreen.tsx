@@ -9,7 +9,7 @@ import { Alert } from "../lib/alert";
 import { colors } from "../theme";
 import { AppHeader } from "../components/AppHeader";
 
-type IconName = "heart" | "bell" | "bullhorn" | "briefcase" | "face-agent" | "clipboard-text" | "shield-check" | "account-group" | "alert-octagon" | "file-document-multiple" | "account-cog" | "bullhorn-variant" | "chart-box" | "message-outline";
+type IconName = "heart" | "bell" | "bullhorn" | "briefcase" | "face-agent" | "clipboard-text" | "shield-check" | "account-group" | "alert-octagon" | "file-document-multiple" | "account-cog" | "file-document-edit" | "bullhorn-variant" | "chart-box" | "message-outline";
 
 // Kirmagan foydalanuvchiga faqat login bilan ochiladigan, ilovada haqiqatan ishlaydigan imkoniyatlar ko'rsatiladi.
 const guestBenefits: Array<{ icon: IconName; color: string; background: string; title: string; subtitle: string }> = [
@@ -70,6 +70,7 @@ export function MyPageScreen() {
       { icon: "bullhorn", color: "#e2536b", background: "#fdecef", title: "공지 관리", subtitle: "공지 작성·수정·삭제", onPress: () => navigation.navigate("AdminNotices") },
       { icon: "account-group", color: "#18a9a1", background: "#e2f8f6", title: "파트너 관리", subtitle: "파트너 정보 등록·수정·노출 기간", onPress: () => navigation.navigate("AdminPartners") },
       { icon: "message-outline", color: "#5479b8", background: "#eaf0fb", title: "문의 관리", subtitle: "1:1 문의 확인 및 답변", onPress: () => navigation.navigate("AdminInquiries") },
+      { icon: "file-document-edit", color: "#c9661c", background: "#fff1e2", title: "고객센터 정보 관리", subtitle: "전화번호·처리방침·이용약관 수정", onPress: () => navigation.navigate("AdminSiteInfo") },
       { icon: "account-cog", color: "#7a5cd6", background: "#f0ebfb", title: "회원 관리", subtitle: "회원 조회 및 이용 정지", onPress: () => navigation.navigate("AdminUsers") }
     );
   }

@@ -49,6 +49,7 @@ import { AdminInquiriesScreen } from "./src/screens/AdminInquiriesScreen";
 import { AdminPartnersScreen } from "./src/screens/AdminPartnersScreen";
 import { PartnerFormScreen } from "./src/screens/PartnerFormScreen";
 import { AdminNoticesScreen } from "./src/screens/AdminNoticesScreen";
+import { AdminSiteInfoScreen } from "./src/screens/AdminSiteInfoScreen";
 import type { RootStackParamList } from "./src/navigation/types";
 import { supportDocs } from "./src/lib/supportDocs";
 
@@ -133,6 +134,7 @@ function App() {
             <Stack.Screen name="AdminPartners" component={AdminPartnersScreen} />
             <Stack.Screen name="PartnerForm" component={PartnerFormScreen} />
             <Stack.Screen name="AdminNotices" component={AdminNoticesScreen} />
+            <Stack.Screen name="AdminSiteInfo" component={AdminSiteInfoScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </AuthProvider>

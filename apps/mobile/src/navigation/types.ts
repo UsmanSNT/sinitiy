@@ -109,6 +109,7 @@ export type RootStackParamList = {
   AdminPartners: undefined;
   PartnerForm: { partner?: PartnerCompany } | undefined;
   AdminNotices: undefined;
+  AdminSiteInfo: undefined;
   MyActivity: undefined;
 };
 

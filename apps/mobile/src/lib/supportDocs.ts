@@ -58,3 +58,18 @@ export const supportDocs: Record<SupportDocKind, { title: string; sections: DocS
     ],
   },
 };
+
+// Admin tahrirlaydigan oddiy matn: bo'limlar bo'sh qator bilan ajraladi, bo'limning birinchi qatori - sarlavha.
+export function sectionsToText(sections: DocSection[]) {
+  return sections.map((s) => (s.heading ? `${s.heading}\n${s.body}` : s.body)).join("\n\n");
+}
+
+export function textToSections(text: string): DocSection[] {
+  return text
+    .trim()
+    .split(/\r?\n\s*\n/)
+    .map((block) => {
+      const [first, ...rest] = block.trim().split(/\r?\n/);
+      return rest.length ? { heading: first, body: rest.join("\n") } : { body: first };
+    });
+}

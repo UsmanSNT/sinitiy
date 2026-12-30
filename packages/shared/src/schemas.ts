@@ -153,3 +153,14 @@ export const partnerSchema = z.object({
 });
 
 export type PartnerInput = z.infer<typeof partnerSchema>;
+
+// Admin panelidan tahrirlanadigan ochiq ma'lumotlar. Bo'sh qiymat: telefon - qator ko'rsatilmaydi, hujjat - ilovadagi asl matn.
+// Hujjat limiti express.json() ning 100kb chegarasiga sig'ishi uchun (koreyscha harf 3 bayt).
+export const siteInfoSchema = z.object({
+  supportPhone: contactPhone.or(z.literal("")),
+  supportHours: z.string().trim().max(100),
+  privacy: z.string().trim().max(10000),
+  terms: z.string().trim().max(10000),
+});
+
+export type SiteInfo = z.infer<typeof siteInfoSchema>;

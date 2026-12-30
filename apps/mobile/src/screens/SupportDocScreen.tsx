@@ -6,7 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import type { RootStackParamList } from "../navigation/types";
-import { supportDocs } from "../lib/supportDocs";
+import { supportDocs, textToSections } from "../lib/supportDocs";
+import { useSiteInfo } from "../lib/useSiteInfo";
 import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme";
 
@@ -16,6 +17,11 @@ export function SupportDocScreen({ navigation, route }: Props) {
   const { kind } = route.params;
   const doc = supportDocs[kind];
   const { user } = useAuth();
+  const { info, loading } = useSiteInfo();
+  // Admin matn kiritgan bo'lsa o'sha, aks holda (yoki server javob bermasa) ilovadagi asl matn.
+  const editable = kind === "privacy" || kind === "terms";
+  const custom = editable ? info?.[kind] : "";
+  const sections = editable && loading ? [] : custom ? textToSections(custom) : doc.sections;
   const [open, setOpen] = useState<number | null>(null);
 
   return (
@@ -28,7 +34,7 @@ export function SupportDocScreen({ navigation, route }: Props) {
         <Text style={styles.headerTitle}>{doc.title}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {doc.sections.map((section, index) =>
+        {sections.map((section, index) =>
           kind === "faq" ? (
             <Pressable key={index} onPress={() => setOpen(open === index ? null : index)} style={styles.faqItem}>
               <View style={styles.faqRow}>

@@ -17,6 +17,7 @@ import { adminRouter } from "./routes/admin";
 import { feedRouter } from "./routes/feed";
 import { uploadsRouter } from "./routes/uploads";
 import { inquiriesRouter } from "./routes/inquiries";
+import { siteInfoRouter } from "./routes/siteInfo";
 
 const app = express();
 
@@ -42,6 +43,7 @@ app.use("/api/partners", partnersRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/feed", feedRouter);
 app.use("/api/inquiries", inquiriesRouter);
+app.use("/api/site-info", siteInfoRouter);
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err?.type === "entity.too.large") {
