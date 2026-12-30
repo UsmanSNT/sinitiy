@@ -87,7 +87,7 @@ apps/
     src/routes/         one file per resource (auth, me, posts, comments, likes, reports,
                         listings, ad-requests, notifications, partners, feed, uploads, admin, ...)
     src/push.ts         sendPush(): Expo Push Service client honouring per-user settings
-    prisma/schema.prisma, prisma/seed.ts, prisma/make-admin.ts
+    prisma/schema.prisma, prisma/seed.ts, prisma/make-admin.ts, prisma/create-user.ts
   mobile/               Expo app — THE frontend (web + Android + iOS from one codebase)
     App.tsx             React Navigation root: one Stack of ~30 screens + notification-tap routing
     src/navigation/     Stack + bottom tab param types and the MainTabs component
